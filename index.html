@@ -2,7 +2,7 @@
 <html lang="en" class="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Solaris 3D — Interactive Solar System & Astrophysics Lab</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -197,6 +197,86 @@
             transform: scale(0.98);
         }
 
+        /* ---------- Responsive HUD layout ----------
+           --hud-top / --hud-bottom are measured from the real header and
+           footer (see updateHudInsets), so drawers and floating panels always
+           sit in the free space between them on any screen size. */
+        :root {
+            --hud-top: 7.5rem;
+            --hud-bottom: 7.5rem;
+        }
+        #hud-header {
+            padding-top: max(0.5rem, env(safe-area-inset-top));
+            padding-left: max(0.5rem, env(safe-area-inset-left));
+            padding-right: max(0.5rem, env(safe-area-inset-right));
+        }
+        #hud-footer {
+            padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+            padding-left: max(0.5rem, env(safe-area-inset-left));
+            padding-right: max(0.5rem, env(safe-area-inset-right));
+        }
+        #left-drawer,
+        #info-panel {
+            top: var(--hud-top) !important;
+            bottom: var(--hud-bottom) !important;
+        }
+        #open-left-btn,
+        #open-info-btn {
+            top: var(--hud-top) !important;
+        }
+        #measure-panel {
+            top: calc(var(--hud-top) + 2.75rem) !important;
+            max-height: calc(100dvh - var(--hud-top) - var(--hud-bottom) - 2.75rem);
+            overflow-y: auto;
+        }
+        #scale-note {
+            top: auto !important;
+            bottom: var(--hud-bottom);
+        }
+
+        /* Phones */
+        @media (max-width: 639px) {
+            .celestial-label { font-size: 10px; padding: 1px 6px; }
+            .celestial-label.moon-label { font-size: 8.5px; padding: 1px 5px; }
+            #hud-labs-row .glass-pill { padding: 0.3rem 0.55rem; }
+            #hud-bodies-row .glass-pill { padding: 0.3rem 0.55rem; }
+            .speed-preset { padding: 0.2rem 0.45rem !important; }
+            input[type=range] { height: 24px; }
+        }
+        @media (max-width: 379px) {
+            .brand-badge { display: none; }
+        }
+
+        /* Short landscape screens (phones turned sideways): put each
+           header and footer pair side by side to free vertical space. */
+        @media (max-height: 520px) and (min-width: 600px) {
+            #hud-header {
+                flex-direction: row;
+                align-items: center;
+                padding-top: max(0.375rem, env(safe-area-inset-top));
+            }
+            #hud-header p { display: none; }
+            #hud-brand-row { flex-shrink: 0; padding-top: 0.25rem; padding-bottom: 0.25rem; }
+            #hud-labs-row { flex: 1 1 auto; min-width: 0; }
+            #hud-footer {
+                flex-direction: row;
+                align-items: center;
+                padding-bottom: max(0.375rem, env(safe-area-inset-bottom));
+            }
+            #hud-bodies-row { flex: 1 1 0; min-width: 0; margin: 0; }
+            #hud-time-row {
+                flex: 0 1 auto;
+                width: auto;
+                max-width: 58%;
+                flex-wrap: nowrap;
+                margin: 0;
+                padding-top: 0.25rem;
+                padding-bottom: 0.25rem;
+            }
+            #hud-time-row > div:last-child { flex-shrink: 1; min-width: 0; width: auto; }
+            #hud-time-row .time-warp-label { display: none; }
+        }
+
         @keyframes pulseGlow {
             0%, 100% { opacity: 0.65; }
             50% { opacity: 1; }
@@ -221,47 +301,47 @@
     </button>
 
     <!-- TOP NAVIGATION & LAB HEADER -->
-    <header class="hud-element drawer-transition pointer-events-none fixed top-0 left-0 right-0 z-30 p-2 sm:p-3 flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-2">
+    <header id="hud-header" class="hud-element drawer-transition pointer-events-none fixed top-0 left-0 right-0 z-30 p-2 sm:p-3 flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-2">
         <!-- Row 1: Brand, Simulation Clock & Quick Drawer/Zen Toggles -->
-        <div class="pointer-events-auto glass-panel rounded-2xl px-3 py-2 flex items-center justify-between gap-2 sm:gap-4">
+        <div id="hud-brand-row" class="pointer-events-auto glass-panel rounded-2xl px-2 sm:px-3 py-1.5 sm:py-2 flex items-center justify-between gap-2 sm:gap-4">
             <div class="flex items-center gap-2.5 min-w-0">
                 <!-- Left Navigator Drawer Toggle Button -->
-                <button onclick="toggleLeftDrawer()" id="top-nav-drawer-btn" title="Toggle Celestial Navigator Sidebar" class="glass-pill w-9 h-9 rounded-xl flex items-center justify-center text-sky-300 shrink-0">
+                <button onclick="toggleLeftDrawer()" id="top-nav-drawer-btn" title="Toggle Celestial Navigator Sidebar" class="glass-pill w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center text-sky-300 shrink-0">
                     <i class="fa-solid fa-bars-staggered text-sm"></i>
                 </button>
 
                 <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-400 via-orange-500 to-red-600 hidden xs:flex sm:flex items-center justify-center shadow-lg shadow-orange-500/30 shrink-0">
                     <i class="fa-solid fa-sun text-white text-sm animate-spin" style="animation-duration: 20s;"></i>
                 </div>
-                <div class="truncate">
+                <div class="truncate min-w-0">
                     <div class="flex items-center gap-1.5">
-                        <h1 class="font-display font-bold text-sm sm:text-base tracking-tight text-white truncate">SOLARIS <span class="text-sky-400 font-normal text-[10px] px-1.5 py-0.5 rounded bg-sky-500/10 border border-sky-400/30">3D LAB</span></h1>
+                        <h1 class="font-display font-bold text-sm sm:text-base tracking-tight text-white truncate">SOLARIS <span class="brand-badge text-sky-400 font-normal text-[10px] px-1.5 py-0.5 rounded bg-sky-500/10 border border-sky-400/30">3D LAB</span></h1>
                     </div>
                     <p class="text-[10px] text-slate-400 hidden md:block truncate">Orbital Mechanics, Spin Resonance & Tidal Locking</p>
                 </div>
             </div>
 
-            <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+            <div class="flex items-center gap-1.5 sm:gap-3 shrink-0">
                 <!-- Live Simulation Clock -->
                 <div class="text-right">
                     <div class="text-[9px] uppercase tracking-wider text-slate-400 font-semibold hidden sm:block">Simulation UTC</div>
-                    <div id="sim-date-display" class="font-mono-code text-[11px] sm:text-xs font-semibold text-sky-300 bg-slate-900/70 px-2 py-1 rounded-lg border border-slate-800">2026-10-28 12:00</div>
+                    <div class="font-mono-code text-[10.5px] sm:text-xs font-semibold text-sky-300 bg-slate-900/70 px-1.5 sm:px-2 py-1 rounded-lg border border-slate-800 whitespace-nowrap"><span id="sim-date-display">2026-10-28 12:00</span><span class="hidden sm:inline"> UTC</span></div>
                 </div>
 
                 <!-- Right Inspector Drawer Toggle Button -->
-                <button onclick="toggleInfoPanel()" id="top-info-drawer-btn" title="Toggle Inspector & Lab Telemetry" class="glass-pill w-9 h-9 rounded-xl flex items-center justify-center text-emerald-300 shrink-0">
+                <button onclick="toggleInfoPanel()" id="top-info-drawer-btn" title="Toggle Inspector & Lab Telemetry" class="glass-pill w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center text-emerald-300 shrink-0">
                     <i class="fa-solid fa-sliders text-sm"></i>
                 </button>
 
                 <!-- Zen / Declutter UI Button -->
-                <button onclick="toggleZenMode()" title="Zen Mode: Hide HUD for Unobstructed 3D View" class="glass-pill w-9 h-9 rounded-xl flex items-center justify-center text-slate-300 hover:text-white shrink-0">
+                <button onclick="toggleZenMode()" title="Zen Mode: Hide HUD for Unobstructed 3D View" class="glass-pill w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center text-slate-300 hover:text-white shrink-0">
                     <i class="fa-solid fa-expand text-sm"></i>
                 </button>
             </div>
         </div>
 
         <!-- Row 2: Scrollable Concept Labs & Visual Toggles Bar -->
-        <div class="pointer-events-auto glass-panel rounded-2xl p-1.5 flex items-center justify-between gap-1.5 overflow-x-auto no-scrollbar">
+        <div id="hud-labs-row" class="pointer-events-auto glass-panel rounded-2xl p-1 sm:p-1.5 flex items-center justify-between gap-1.5 overflow-x-auto no-scrollbar">
             <!-- Concept Tour Modes -->
             <div class="flex items-center gap-1 bg-slate-900/80 p-1 rounded-xl border border-slate-800 shrink-0">
                 <button onclick="setLabMode('free')" id="mode-btn-free" class="glass-pill active px-2.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-medium flex items-center gap-1.5 shrink-0">
@@ -396,7 +476,7 @@
     </aside>
 
     <!-- RIGHT SIDE EDUCATIONAL, TELEMETRY & TIDAL LOCKING LAB DRAWER -->
-    <aside id="info-panel" class="hud-element drawer-transition pointer-events-auto fixed top-28 xl:top-20 right-2 sm:right-3 bottom-28 sm:bottom-24 w-[calc(100vw-1rem)] max-w-sm sm:w-80 md:w-96 z-20 glass-panel rounded-2xl flex flex-col overflow-hidden">
+    <aside id="info-panel" class="hud-element drawer-transition pointer-events-auto fixed top-28 xl:top-20 right-2 sm:right-3 bottom-28 sm:bottom-24 w-[calc(100vw-1rem)] max-w-sm sm:w-80 md:w-96 z-20 glass-panel rounded-2xl flex flex-col overflow-hidden translate-x-[115%]">
         <!-- Selected Body Header -->
         <div class="p-3 sm:p-4 border-b border-slate-800/80 flex items-center justify-between bg-gradient-to-r from-slate-900/90 to-slate-800/50 shrink-0">
             <div class="flex items-center gap-2.5 min-w-0">
@@ -582,9 +662,9 @@
     </button>
 
     <!-- BOTTOM CONTROL DOCK: PLANET SELECTOR & TIME ENGINE -->
-    <footer class="hud-element drawer-transition pointer-events-none fixed bottom-0 left-0 right-0 z-30 p-2 sm:p-3 flex flex-col gap-1.5 sm:gap-2">
+    <footer id="hud-footer" class="hud-element drawer-transition pointer-events-none fixed bottom-0 left-0 right-0 z-30 p-2 sm:p-3 flex flex-col gap-1.5 sm:gap-2">
         <!-- Quick Celestial Body Selector Carousel -->
-        <div class="pointer-events-auto mx-auto max-w-full overflow-x-auto no-scrollbar glass-panel rounded-2xl p-1 sm:p-1.5 flex items-center gap-1 sm:gap-1.5 shadow-2xl">
+        <div id="hud-bodies-row" class="pointer-events-auto mx-auto max-w-full overflow-x-auto no-scrollbar glass-panel rounded-2xl p-1 sm:p-1.5 flex items-center gap-1 sm:gap-1.5 shadow-2xl">
             <button onclick="resetCameraToSystem()" id="nav-btn-overview" class="glass-pill px-2.5 py-1.5 rounded-xl text-[11px] sm:text-xs font-semibold flex items-center gap-1.5 shrink-0 text-slate-200">
                 <i class="fa-solid fa-solar-system text-amber-400"></i>
                 <span>Overview</span>
@@ -596,29 +676,29 @@
         </div>
 
         <!-- Compact Time Controls & Speed Presets Bar -->
-        <div class="pointer-events-auto mx-auto w-full max-w-4xl glass-panel rounded-2xl px-3 py-2 flex flex-wrap md:flex-nowrap items-center justify-between gap-2 sm:gap-3">
+        <div id="hud-time-row" class="pointer-events-auto mx-auto w-full max-w-4xl glass-panel rounded-2xl px-2 sm:px-3 py-1.5 sm:py-2 flex flex-wrap md:flex-nowrap items-center justify-between gap-x-2 gap-y-1 sm:gap-3">
             <!-- Play / Pause / Reverse Controls -->
             <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                <button onclick="reverseTimeDirection()" id="btn-reverse" title="Reverse Orbital Time Direction" class="glass-pill w-9 h-9 rounded-xl flex items-center justify-center text-slate-200 hover:text-amber-300">
+                <button onclick="reverseTimeDirection()" id="btn-reverse" title="Reverse Orbital Time Direction" class="glass-pill w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center text-slate-200 hover:text-amber-300">
                     <i class="fa-solid fa-backward-step text-xs"></i>
                 </button>
-                <button onclick="togglePlayPause()" id="btn-play-pause" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold flex items-center justify-center shadow-lg shadow-sky-500/30 transition">
+                <button onclick="togglePlayPause()" id="btn-play-pause" class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold flex items-center justify-center shadow-lg shadow-sky-500/30 transition">
                     <i id="play-pause-icon" class="fa-solid fa-pause text-sm"></i>
                 </button>
                 <div class="ml-0.5">
-                    <div class="text-[9px] uppercase tracking-wider text-slate-400 font-semibold leading-none">Time Warp</div>
-                    <div id="speed-readout" class="font-mono-code text-[11px] sm:text-xs font-bold text-amber-300 mt-0.5">1.0 Days / sec</div>
+                    <div class="text-[9px] uppercase tracking-wider text-slate-400 font-semibold leading-none hidden sm:block time-warp-label">Time Warp</div>
+                    <div id="speed-readout" class="font-mono-code text-[11px] sm:text-xs font-bold text-amber-300 sm:mt-0.5 whitespace-nowrap">1.0 Days / sec</div>
                 </div>
             </div>
 
             <!-- Continuous Logarithmic Speed Slider -->
-            <div class="flex items-center gap-2 flex-1 min-w-[120px] max-w-xs order-3 md:order-2 w-full md:w-auto">
+            <div class="flex items-center gap-2 flex-1 min-w-[96px] md:max-w-xs order-2">
                 <i class="fa-solid fa-gauge-simple text-slate-400 text-xs"></i>
                 <input id="speed-slider" type="range" min="-3.2" max="5" step="0.05" value="0" class="w-full" oninput="onSpeedSliderInput(this.value)">
             </div>
 
             <!-- Quick Preset Speed Pills -->
-            <div class="flex items-center gap-1 overflow-x-auto no-scrollbar order-2 md:order-3 shrink-0">
+            <div class="flex items-center justify-between sm:justify-start gap-1 overflow-x-auto no-scrollbar order-3 w-full sm:w-auto shrink-0">
                 <button data-days="0.000694" onclick="setTimeWarpDaysPerSec(0.000694, '1 Min/s')" class="glass-pill speed-preset px-2 py-1 rounded-lg text-[10px] sm:text-[11px] font-mono-code">1m/s</button>
                 <button data-days="0.04167" onclick="setTimeWarpDaysPerSec(0.04167, '1 Hr/s')" class="glass-pill speed-preset px-2 py-1 rounded-lg text-[10px] sm:text-[11px] font-mono-code">1h/s</button>
                 <button data-days="1" onclick="setTimeWarpDaysPerSec(1, '1 Day/s')" class="glass-pill speed-preset active px-2 py-1 rounded-lg text-[10px] sm:text-[11px] font-mono-code" id="preset-1d">1d/s</button>
@@ -2861,7 +2941,7 @@
 
             // Update Simulation Clock Display
             const currentSimDate = new Date(baseDate.getTime() + simDays * 86400000);
-            const isoStr = currentSimDate.toISOString().replace('T', ' ').substring(0, 16) + ' UTC';
+            const isoStr = currentSimDate.toISOString().replace('T', ' ').substring(0, 16);
             document.getElementById('sim-date-display').textContent = isoStr;
 
             // Update every celestial body's orbital position & axial rotation
@@ -3751,7 +3831,35 @@
             renderer.render(scene, camera);
         }
 
+        /**
+         * Measure the header and footer and publish their heights as
+         * --hud-top / --hud-bottom so drawers never slide under them.
+         */
+        function updateHudInsets() {
+            const header = document.getElementById('hud-header');
+            const footer = document.getElementById('hud-footer');
+            if (!header || !footer) return;
+            const vh = window.innerHeight;
+            const top = Math.round(header.getBoundingClientRect().bottom);
+            const bottom = Math.round(vh - footer.getBoundingClientRect().top);
+            const root = document.documentElement.style;
+            root.setProperty('--hud-top', `${Math.max(0, top)}px`);
+            root.setProperty('--hud-bottom', `${Math.max(0, bottom)}px`);
+        }
+
+        function setupHudInsets() {
+            updateHudInsets();
+            if ('ResizeObserver' in window) {
+                const ro = new ResizeObserver(updateHudInsets);
+                ro.observe(document.getElementById('hud-header'));
+                ro.observe(document.getElementById('hud-footer'));
+            }
+            window.addEventListener('resize', updateHudInsets);
+            window.addEventListener('orientationchange', () => setTimeout(updateHudInsets, 200));
+        }
+
         window.onload = function () {
+            setupHudInsets();
             initSolarSystem();
             animate(performance.now());
         };
